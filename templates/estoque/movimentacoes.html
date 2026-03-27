@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Histórico de Estoque — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="mb-0 fs-3"><i class="bi bi-clock-history me-2"></i>Histórico de Movimentações</h1>
+    <small>{{ movs|length }} registro(s) encontrado(s)</small>
+  </div>
+  <a href="{{ url_for('estoque') }}" class="btn btn-outline-light btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Voltar ao Estoque
+  </a>
+</div>
+
+<div class="row g-3">
+  <!-- Filtros -->
+  <div class="col-lg-3">
+    <div class="sidebar">
+      <div class="section-title"><i class="bi bi-funnel me-1"></i>Filtros</div>
+      <form method="get">
+        <div class="mb-3">
+          <label class="form-label">Produto</label>
+          <select name="produto_id" class="form-select form-select-sm">
+            <option value="">Todos</option>
+            {% for p in produtos %}
+            <option value="{{ p.id }}" {% if p.id|string == produto_id %}selected{% endif %}>
+              {{ p.nome }} ({{ p.categoria }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Tipo</label>
+          <select name="tipo" class="form-select form-select-sm">
+            <option value="">Todos</option>
+            <option value="entrada" {% if tipo == 'entrada' %}selected{% endif %}>Entrada</option>
+            <option value="saida"   {% if tipo == 'saida'   %}selected{% endif %}>Saída</option>
+            <option value="ajuste"  {% if tipo == 'ajuste'  %}selected{% endif %}>Ajuste</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Data inicial</label>
+          <input type="date" name="data_ini" class="form-control form-control-sm"
+                 value="{{ data_ini }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Data final</label>
+          <input type="date" name="data_fim" class="form-control form-control-sm"
+                 value="{{ data_fim }}">
+        </div>
+        <button type="submit" class="btn btn-fv btn-sm w-100">
+          <i class="bi bi-search me-1"></i>Filtrar
+        </button>
+        <a href="{{ url_for('estoque_movimentacoes') }}" class="btn btn-outline-secondary btn-sm w-100 mt-2">
+          <i class="bi bi-x-circle me-1"></i>Limpar
+        </a>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tabela -->
+  <div class="col-lg-9">
+    {% if not movs %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-40"></i>
+      Nenhuma movimentação encontrada.
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Produto</th>
+              <th>Tipo</th>
+              <th class="text-end">Qtd</th>
+              <th>Origem</th>
+              <th>Observação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in movs %}
+            <tr>
+              <td>
+                <small class="text-muted">{{ m.data }}</small>
+              </td>
+              <td>
+                <div class="fw-600" style="font-size:.85rem">{{ m.produto_nome }}</div>
+                <span class="fornecedor-tag" style="font-size:.7rem">{{ m.categoria }}</span>
+              </td>
+              <td>
+                {% if m.tipo == 'entrada' %}
+                  <span class="badge" style="background:#e8f5ec;color:#006851;font-size:.75rem">
+                    <i class="bi bi-arrow-down-circle me-1"></i>Entrada
+                  </span>
+                {% elif m.tipo == 'saida' %}
+                  <span class="badge" style="background:#fff0e8;color:#b55426;font-size:.75rem">
+                    <i class="bi bi-arrow-up-circle me-1"></i>Saída
+                  </span>
+                {% else %}
+                  <span class="badge" style="background:#f0f0f0;color:#555;font-size:.75rem">
+                    <i class="bi bi-pencil me-1"></i>Ajuste
+                  </span>
+                {% endif %}
+              </td>
+              <td class="text-end fw-700"
+                  style="color:{% if m.tipo == 'saida' %}var(--terra){% elif m.tipo == 'entrada' %}var(--verde){% else %}var(--preto){% endif %}">
+                {% if m.tipo == 'entrada' %}+{% elif m.tipo == 'saida' %}-{% else %}={% endif %}{{ m.quantidade }}
+              </td>
+              <td>
+                {% if m.num_pedido %}
+                  <a href="{{ url_for('pedido_editar', pedido_id=m.num_pedido) }}"
+                     class="fornecedor-tag text-decoration-none">
+                    <i class="bi bi-cart3 me-1"></i>Pedido #{{ m.num_pedido }}
+                  </a>
+                {% else %}
+                  <small class="text-muted">Manual</small>
+                {% endif %}
+              </td>
+              <td>
+                <small class="text-muted">{{ m.observacoes or '—' }}</small>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedido #{{ pedido.id }} — Flecha Verde</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: #212121;
+      background: #fff;
+      padding: 24px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #006851;
+      margin-bottom: 20px;
+    }
+    .logo-area { display: flex; align-items: center; gap: 10px; }
+    .logo-text-flecha { font-size: 1.4rem; font-weight: 700; color: #006851; line-height: 1; }
+    .logo-text-verde  { font-size: 1.4rem; font-weight: 700; color: #8ea97f; line-height: 1; }
+    .tagline { font-size: .75rem; color: #8ea97f; margin-top: 2px; }
+    .pedido-info { text-align: right; }
+    .pedido-info h2 { font-size: 1.1rem; color: #006851; font-weight: 700; }
+    .pedido-info small { color: #7a7a7a; font-size: .8rem; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .info-box {
+      background: #f5f1ee;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .info-box label { display: block; font-size: .72rem; text-transform: uppercase;
+                      letter-spacing: .5px; color: #7a7a7a; margin-bottom: 3px; }
+    .info-box span { font-weight: 600; font-size: .95rem; color: #212121; }
+    .status-badge {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: .75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-rascunho { background: #f0f0f0; color: #7a7a7a; }
+    .status-enviado  { background: #fff0e8; color: #b55426; }
+    .status-recebido { background: #e8f5ec; color: #006851; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    thead th {
+      background: #006851;
+      color: #fff;
+      font-weight: 500;
+      font-size: .8rem;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    tbody tr:nth-child(even) { background: #f9f9f9; }
+    tbody tr:hover { background: #f0f7f4; }
+    td { padding: 7px 10px; border-bottom: 1px solid #eee; font-size: .85rem; vertical-align: middle; }
+    .td-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .cat-tag {
+      display: inline-block;
+      background: #e8f2ec;
+      color: #006851;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: .7rem;
+      border: 1px solid #c5ddd0;
+    }
+    tfoot td {
+      font-weight: 700;
+      font-size: .9rem;
+      padding: 10px;
+      background: #f5f1ee;
+    }
+    .total-val { color: #006851; font-size: 1.15rem; }
+
+    .footer {
+      margin-top: 24px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      font-size: .75rem;
+      color: #aaa;
+    }
+    .obs-box {
+      background: #fff8f0;
+      border-left: 3px solid #b55426;
+      border-radius: 0 6px 6px 0;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      font-size: .85rem;
+    }
+    .btn-print {
+      background: #006851;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-size: .9rem;
+      font-family: inherit;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+    .btn-close-print {
+      background: #f0f0f0;
+      color: #333;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-size: .9rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .print-actions {
+      text-align: center;
+      padding: 12px 0 20px;
+    }
+    @media print {
+      .print-actions { display: none !important; }
+      body { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="print-actions">
+  <button class="btn-print" onclick="window.print()">
+    🖨️ Imprimir / Salvar PDF
+  </button>
+  <button class="btn-close-print" onclick="window.close()">Fechar</button>
+</div>
+
+<!-- Cabeçalho -->
+<div class="header">
+  <div class="logo-area">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 58" height="48" fill="none">
+      <ellipse cx="22" cy="26" rx="17" ry="24" fill="#006851" transform="rotate(-5,22,26)"/>
+      <path d="M5 22 C5 10 12 2 22 2 C22 2 18 12 18 24 C18 36 20 45 22 54 C14 48 5 38 5 22Z" fill="#8ea97f"/>
+      <path d="M20 54 L17 58 L22 55.5 L27 58 L24 54 Z" fill="#006851"/>
+    </svg>
+    <div>
+      <div><span class="logo-text-flecha">flecha</span> <span class="logo-text-verde">verde</span></div>
+      <div class="tagline">Qualidade, rapidez e axé.</div>
+    </div>
+  </div>
+  <div class="pedido-info">
+    <h2>PEDIDO DE COMPRA #{{ pedido.id }}</h2>
+    <small>Emitido em {{ pedido.data_criacao }}</small><br>
+    <span class="status-badge status-{{ pedido.status }}">{{ pedido.status }}</span>
+  </div>
+</div>
+
+<!-- Info boxes -->
+<div class="info-grid">
+  <div class="info-box">
+    <label>Fornecedor</label>
+    <span>{{ pedido.fornecedor_nome }}</span>
+  </div>
+  <div class="info-box">
+    <label>Total do Pedido</label>
+    <span style="color:#006851;font-size:1.15rem">R$ {{ "%.2f"|format(total) }}</span>
+  </div>
+</div>
+
+{% if pedido.observacoes %}
+<div class="obs-box">
+  <strong>Observações:</strong> {{ pedido.observacoes }}
+</div>
+{% endif %}
+
+<!-- Tabela de itens -->
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Produto</th>
+      <th>Categoria</th>
+      <th class="td-num">Qtd</th>
+      <th class="td-num">Preço Unit.</th>
+      <th class="td-num">Subtotal</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in itens %}
+    <tr>
+      <td style="color:#aaa">{{ loop.index }}</td>
+      <td>
+        <strong>{{ item.produto_nome }}</strong>
+        {% if item.tipo_modelo %}
+          <br><span style="color:#7a7a7a;font-size:.8rem">{{ item.tipo_modelo }}</span>
+        {% endif %}
+      </td>
+      <td><span class="cat-tag">{{ item.categoria }}</span></td>
+      <td class="td-num"><strong>{{ item.quantidade }}</strong></td>
+      <td class="td-num">R$ {{ "%.2f"|format(item.preco_unitario) }}</td>
+      <td class="td-num" style="color:#006851;font-weight:600">
+        R$ {{ "%.2f"|format(item.quantidade * item.preco_unitario) }}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="3"></td>
+      <td class="td-num">{{ itens|sum(attribute='quantidade') }} un.</td>
+      <td class="td-num">Total:</td>
+      <td class="td-num total-val">R$ {{ "%.2f"|format(total) }}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Assinatura -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:30px">
+  <div>
+    <div style="border-top:1px solid #999;padding-top:6px;font-size:.8rem;color:#aaa;text-align:center">
+      Assinatura do Comprador
+    </div>
+  </div>
+  <div>
+    <div style="border-top:1px solid #999;padding-top:6px;font-size:.8rem;color:#aaa;text-align:center">
+      Confirmação do Fornecedor
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>Flecha Verde — Sistema de Gestão de Produtos</span>
+  <span>Pedido #{{ pedido.id }} · {{ pedido.data_criacao }}</span>
+</div>
+
+</body>
+</html>

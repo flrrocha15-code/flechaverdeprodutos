@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Catálogo — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="mb-0 fs-3 fw-600"><i class="bi bi-grid-fill me-2"></i>Catálogo de Produtos</h1>
+    <small>{{ produtos|length }} produto(s) encontrado(s)</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('exportar_produtos') }}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Exportar Excel
+    </a>
+    <a href="{{ url_for('admin_novo_produto') }}" class="btn btn-light btn-sm fw-500">
+      <i class="bi bi-plus-circle me-1"></i>Novo Produto
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Filtros -->
+  <div class="col-lg-3">
+    <div class="sidebar">
+      <div class="section-title"><i class="bi bi-funnel me-1"></i>Filtros</div>
+      <form method="get" action="{{ url_for('index') }}">
+        <div class="mb-3">
+          <label class="form-label">Busca</label>
+          <input type="text" name="busca" class="form-control form-control-sm"
+                 placeholder="Nome do produto..." value="{{ busca }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Categoria</label>
+          <select name="categoria" class="form-select form-select-sm" id="selCategoria">
+            <option value="">Todas</option>
+            {% for cat in categorias %}
+            <option value="{{ cat.categoria }}"
+              {% if cat.categoria == categoria_sel %}selected{% endif %}>
+              {{ cat.categoria }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Subcategoria</label>
+          <select name="subcategoria" class="form-select form-select-sm" id="selSubcategoria">
+            <option value="">Todas</option>
+            {% for sub in subcategorias %}{% if sub.subcategoria %}
+            <option value="{{ sub.subcategoria }}"
+              {% if sub.subcategoria == subcategoria_sel %}selected{% endif %}>
+              {{ sub.subcategoria }}
+            </option>
+            {% endif %}{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-fv btn-sm w-100">
+          <i class="bi bi-search me-1"></i>Filtrar
+        </button>
+        {% if busca or categoria_sel or subcategoria_sel %}
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm w-100 mt-2">
+          <i class="bi bi-x-circle me-1"></i>Limpar filtros
+        </a>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  <!-- Produtos -->
+  <div class="col-lg-9">
+    {% if not produtos %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+      <p>Nenhum produto encontrado.</p>
+    </div>
+    {% else %}
+    {% set current_cat = namespace(val='') %}
+    {% for p in produtos %}
+      {% if p.categoria != current_cat.val %}
+        {% if not loop.first %}</div>{% endif %}
+        {% set current_cat.val = p.categoria %}
+        <div class="d-flex align-items-center gap-2 mt-3 mb-2">
+          <span class="categoria-badge"><i class="bi bi-tag-fill me-1"></i>{{ p.categoria }}</span>
+          <hr class="flex-grow-1 my-0 divider-verde">
+        </div>
+        <div class="row g-2">
+      {% endif %}
+
+      <div class="col-md-6">
+        <div class="card card-produto h-100">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <div>
+                <h6 class="mb-0 fw-600" style="font-size:.9rem">{{ p.nome }}</h6>
+                {% if p.tipo_modelo %}
+                  <small class="text-muted d-block" style="font-size:.78rem">{{ p.tipo_modelo }}</small>
+                {% endif %}
+              </div>
+              <a href="{{ url_for('admin_editar_produto', produto_id=p.id) }}"
+                 class="btn btn-sm btn-outline-secondary py-0 px-1 ms-2 no-print" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </div>
+
+            {% if p.subcategoria %}
+              <span class="fornecedor-tag mb-2">{{ p.subcategoria }}</span>
+            {% endif %}
+
+            <div class="mt-2">
+              {% if p.melhor_preco %}
+              <div class="preco-compra mb-1">
+                <i class="bi bi-cart2 me-1"></i>Compra:
+                <strong>R$ {{ "%.2f"|format(p.melhor_preco) }}</strong>
+                <span class="ms-1 fornecedor-tag" style="font-size:.72rem">{{ p.melhor_fornecedor }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="preco-venda">R$ {{ "%.2f"|format(p.preco_venda) }}</span>
+                <span class="markup-badge">+{{ (p.markup * 100)|int }}%</span>
+              </div>
+              {% else %}
+              <span class="text-muted small"><i class="bi bi-exclamation-circle me-1"></i>Sem preço cadastrado</span>
+              {% endif %}
+            </div>
+
+            <!-- Markup inline -->
+            <div class="mt-2 d-flex align-items-center gap-2 no-print">
+              <small class="text-muted">Markup:</small>
+              <form class="d-inline-flex gap-1 form-markup" data-id="{{ p.id }}">
+                <input type="number" class="form-control form-control-sm"
+                       name="markup" value="{{ p.markup }}" min="0" step="0.1" style="width:68px">
+                <button type="submit" class="btn btn-fv btn-sm py-0 px-2">
+                  <i class="bi bi-check"></i>
+                </button>
+              </form>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      {% if loop.last %}</div>{% endif %}
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.form-markup').forEach(form => {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = form.dataset.id;
+    const res = await fetch(`/admin/produto/${id}/markup`, { method: 'POST', body: new FormData(form) });
+    const json = await res.json();
+    if (json.ok) {
+      const btn = form.querySelector('button');
+      btn.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+      btn.style.background = '#2e7d32';
+      setTimeout(() => location.reload(), 700);
+    }
+  });
+});
+
+const selCat = document.getElementById('selCategoria');
+const selSub = document.getElementById('selSubcategoria');
+selCat?.addEventListener('change', async () => {
+  const cat = selCat.value;
+  if (!cat) { selSub.innerHTML = '<option value="">Todas</option>'; return; }
+  const res = await fetch(`/api/subcategorias?categoria=${encodeURIComponent(cat)}`);
+  const subs = await res.json();
+  selSub.innerHTML = '<option value="">Todas</option>';
+  subs.forEach(s => {
+    const o = document.createElement('option'); o.value = s; o.textContent = s;
+    selSub.appendChild(o);
+  });
+});
+</script>
+{% endblock %}

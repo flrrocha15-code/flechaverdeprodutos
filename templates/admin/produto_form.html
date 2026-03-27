@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Editar' if produto else 'Novo' }} Produto — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between">
+  <h1 class="mb-0 fs-3">
+    <i class="bi bi-box me-2"></i>
+    {{ 'Editar Produto' if produto else 'Novo Produto' }}
+    {% if produto %}<small class="fs-6 opacity-75 ms-2">#{{ produto.id }}</small>{% endif %}
+  </h1>
+  <a href="{{ url_for('admin') }}" class="btn btn-outline-light btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Voltar
+  </a>
+</div>
+
+<form method="post" id="formProduto">
+<div class="row g-4">
+
+  <!-- Dados do produto -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-info-circle me-1"></i>Dados do Produto
+      </div>
+      <div class="card-body">
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Categoria <span class="text-danger">*</span></label>
+            <select name="categoria" class="form-select" id="selCategoria">
+              <option value="">— Nova categoria —</option>
+              {% for cat in categorias %}
+              <option value="{{ cat.categoria }}"
+                {% if produto and produto.categoria == cat.categoria %}selected{% endif %}>
+                {{ cat.categoria }}
+              </option>
+              {% endfor %}
+            </select>
+            <input type="text" name="categoria_nova" class="form-control mt-2 d-none"
+                   id="inputCategoriaNova" placeholder="Digite nova categoria..."
+                   value="{{ produto.categoria if produto else '' }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Subcategoria</label>
+            <input type="text" name="subcategoria" class="form-control"
+                   placeholder="Ex: Palito, 7 dias..."
+                   value="{{ produto.subcategoria or '' if produto else '' }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Nome do Produto <span class="text-danger">*</span></label>
+            <input type="text" name="nome" class="form-control" required
+                   placeholder="Ex: Vela votiva 200g"
+                   value="{{ produto.nome if produto else '' }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Tipo / Modelo</label>
+            <input type="text" name="tipo_modelo" class="form-control"
+                   placeholder="Ex: Branca, Preta, Colorida..."
+                   value="{{ produto.tipo_modelo or '' if produto else '' }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Descrição (loja online)</label>
+            <textarea name="descricao" class="form-control" rows="3"
+                      placeholder="Descrição do produto para exibir na loja...">{{ produto.descricao or '' if produto else '' }}</textarea>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Quantidade</label>
+            <input type="number" name="quantidade" class="form-control" min="0"
+                   value="{{ produto.quantidade if produto else 0 }}">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Markup</label>
+            <div class="input-group">
+              <input type="number" name="markup" class="form-control" min="0" step="0.1" id="inputMarkup"
+                     value="{{ produto.markup if produto else 1.0 }}">
+              <span class="input-group-text" id="labelMarkup">100%</span>
+            </div>
+            <small class="text-muted">Margem sobre o preço de compra</small>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Preço de Venda Estimado</label>
+            <div class="input-group">
+              <span class="input-group-text">R$</span>
+              <input type="text" class="form-control" id="precoVendaCalc" readonly
+                     placeholder="—" style="background:#f8f9fa">
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Fornecedores e preços -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-truck me-1"></i>Fornecedores e Preços</span>
+        <button type="button" class="btn btn-sm btn-fv" id="btnAddForn">
+          <i class="bi bi-plus"></i> Adicionar
+        </button>
+      </div>
+      <div class="card-body" id="listFornecedores">
+
+        {% if produto and produto.precos %}
+          {% for preco in produto.precos %}
+          <div class="row g-2 mb-2 linha-forn align-items-center">
+            <div class="col-7">
+              <select name="fornecedor_id[]" class="form-select form-select-sm">
+                <option value="">— Selecione —</option>
+                {% for f in fornecedores %}
+                <option value="{{ f.id }}"
+                  {% if f.id == preco.fornecedor_id %}selected{% endif %}>
+                  {{ f.nome }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">R$</span>
+                <input type="number" name="preco[]" class="form-control preco-forn"
+                       min="0" step="0.01" value="{{ "%.2f"|format(preco.preco_unitario) }}"
+                       placeholder="0.00">
+              </div>
+            </div>
+            <div class="col-1">
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-rem-forn">
+                <i class="bi bi-x"></i>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <!-- Linha inicial vazia -->
+          <div class="row g-2 mb-2 linha-forn align-items-center">
+            <div class="col-7">
+              <select name="fornecedor_id[]" class="form-select form-select-sm">
+                <option value="">— Selecione —</option>
+                {% for f in fornecedores %}
+                <option value="{{ f.id }}">{{ f.nome }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">R$</span>
+                <input type="number" name="preco[]" class="form-control preco-forn"
+                       min="0" step="0.01" placeholder="0.00">
+              </div>
+            </div>
+            <div class="col-1">
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-rem-forn">
+                <i class="bi bi-x"></i>
+              </button>
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+      <div class="card-footer bg-white border-0">
+        <small class="text-muted">
+          <i class="bi bi-info-circle me-1"></i>
+          O melhor preço (menor valor) será usado como base para o preço de venda.
+        </small>
+        {% if produto and produto.melhor_preco %}
+        <div class="mt-2">
+          <span class="badge bg-success">
+            Melhor atual: R$ {{ "%.2f"|format(produto.melhor_preco) }} — {{ produto.melhor_fornecedor }}
+          </span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+      <button type="submit" class="btn btn-fv flex-grow-1">
+        <i class="bi bi-check-circle me-1"></i>
+        {{ 'Salvar Alterações' if produto else 'Cadastrar Produto' }}
+      </button>
+      {% if produto %}
+      <form method="post" action="{{ url_for('admin_excluir_produto', produto_id=produto.id) }}"
+            onsubmit="return confirm('Remover este produto do catálogo?')">
+        <button type="submit" class="btn btn-outline-danger">
+          <i class="bi bi-trash"></i>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+</form>
+
+<!-- Template linha fornecedor (hidden) -->
+<template id="tplForn">
+  <div class="row g-2 mb-2 linha-forn align-items-center">
+    <div class="col-7">
+      <select name="fornecedor_id[]" class="form-select form-select-sm">
+        <option value="">— Selecione —</option>
+        {% for f in fornecedores %}
+        <option value="{{ f.id }}">{{ f.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-4">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">R$</span>
+        <input type="number" name="preco[]" class="form-control preco-forn"
+               min="0" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+    <div class="col-1">
+      <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-rem-forn">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Adicionar linha fornecedor
+document.getElementById('btnAddForn').addEventListener('click', () => {
+  const tpl = document.getElementById('tplForn').content.cloneNode(true);
+  document.getElementById('listFornecedores').appendChild(tpl);
+  bindRemover();
+  calcVenda();
+});
+
+function bindRemover() {
+  document.querySelectorAll('.btn-rem-forn').forEach(btn => {
+    btn.onclick = () => {
+      btn.closest('.linha-forn').remove();
+      calcVenda();
+    };
+  });
+}
+bindRemover();
+
+// Categoria nova
+const selCat = document.getElementById('selCategoria');
+const inputNova = document.getElementById('inputCategoriaNova');
+selCat.addEventListener('change', () => {
+  if (selCat.value === '') {
+    inputNova.classList.remove('d-none');
+  } else {
+    inputNova.classList.add('d-none');
+    inputNova.value = '';
+  }
+});
+{% if not produto %}
+// Novo produto: mostra campo de categoria nova por padrão
+inputNova.classList.remove('d-none');
+{% endif %}
+
+// Cálculo preço de venda estimado
+const inputMarkup = document.getElementById('inputMarkup');
+const labelMarkup = document.getElementById('labelMarkup');
+const precoVendaCalc = document.getElementById('precoVendaCalc');
+
+function calcVenda() {
+  const markup = parseFloat(inputMarkup.value) || 0;
+  labelMarkup.textContent = (markup * 100).toFixed(0) + '%';
+  // Pega o menor preço preenchido
+  const precos = [...document.querySelectorAll('.preco-forn')]
+    .map(i => parseFloat(i.value))
+    .filter(v => !isNaN(v) && v > 0);
+  if (precos.length > 0) {
+    const melhor = Math.min(...precos);
+    const venda = melhor * (1 + markup);
+    precoVendaCalc.value = 'R$ ' + venda.toFixed(2);
+  } else {
+    precoVendaCalc.value = '';
+  }
+}
+
+inputMarkup.addEventListener('input', calcVenda);
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('preco-forn')) calcVenda();
+});
+calcVenda();
+</script>
+{% endblock %}

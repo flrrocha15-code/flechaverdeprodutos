@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block title %}Admin — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="mb-0 fs-3"><i class="bi bi-gear-fill me-2"></i>Admin — Produtos</h1>
+    <small>{{ produtos|length }} produto(s) cadastrado(s)</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin_fornecedores') }}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-truck me-1"></i>Fornecedores
+    </a>
+    <a href="{{ url_for('exportar_produtos') }}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel
+    </a>
+    <a href="{{ url_for('admin_novo_produto') }}" class="btn btn-light btn-sm fw-500">
+      <i class="bi bi-plus-circle me-1"></i>Novo Produto
+    </a>
+  </div>
+</div>
+
+<div class="mb-3 d-flex gap-2 flex-wrap align-items-center">
+  <input type="text" id="filtroTexto" class="form-control form-control-sm" style="max-width:280px"
+         placeholder="Buscar produto...">
+  <select id="filtroCategoria" class="form-select form-select-sm" style="max-width:190px">
+    <option value="">Todas as categorias</option>
+    {% for cat in categorias %}
+    <option value="{{ cat.categoria }}">{{ cat.categoria }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" id="tabelaProdutos">
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Categoria</th>
+          <th>Subcategoria</th>
+          <th>Qtd</th>
+          <th>Melhor Preço</th>
+          <th>Fornecedor</th>
+          <th>Markup</th>
+          <th>Preço Venda</th>
+          <th style="width:80px"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produtos %}
+        <tr data-nome="{{ p.nome|lower }}" data-cat="{{ p.categoria }}">
+          <td>
+            <div class="fw-600" style="font-size:.88rem">{{ p.nome }}</div>
+            {% if p.tipo_modelo %}<small class="text-muted">{{ p.tipo_modelo }}</small>{% endif %}
+          </td>
+          <td><span class="categoria-badge">{{ p.categoria }}</span></td>
+          <td><small class="text-muted">{{ p.subcategoria or '—' }}</small></td>
+          <td><small>{{ p.quantidade }}</small></td>
+          <td>
+            {% if p.melhor_preco %}
+              <strong class="text-verde">R$ {{ "%.2f"|format(p.melhor_preco) }}</strong>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.melhor_fornecedor %}
+              <span class="fornecedor-tag">{{ p.melhor_fornecedor }}</span>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <form class="d-inline-flex gap-1 form-markup" data-id="{{ p.id }}" style="width:105px">
+              <input type="number" class="form-control form-control-sm"
+                     name="markup" value="{{ p.markup }}" min="0" step="0.1" style="width:62px">
+              <button type="submit" class="btn btn-fv btn-sm py-0 px-1">
+                <i class="bi bi-check"></i>
+              </button>
+            </form>
+          </td>
+          <td>
+            {% if p.preco_venda %}
+              <span class="preco-venda">R$ {{ "%.2f"|format(p.preco_venda) }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin_editar_produto', produto_id=p.id) }}"
+               class="btn btn-sm btn-outline-primary py-0 me-1" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="post" action="{{ url_for('admin_excluir_produto', produto_id=p.id) }}"
+                  class="d-inline" onsubmit="return confirm('Remover produto do catálogo?')">
+              <button class="btn btn-sm btn-outline-danger py-0" title="Remover">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const filtroTexto = document.getElementById('filtroTexto');
+const filtroCategoria = document.getElementById('filtroCategoria');
+function filtrar() {
+  const txt = filtroTexto.value.toLowerCase();
+  const cat = filtroCategoria.value;
+  document.querySelectorAll('#tabelaProdutos tbody tr').forEach(tr => {
+    const ok = (!txt || tr.dataset.nome.includes(txt)) && (!cat || tr.dataset.cat === cat);
+    tr.style.display = ok ? '' : 'none';
+  });
+}
+filtroTexto.addEventListener('input', filtrar);
+filtroCategoria.addEventListener('change', filtrar);
+
+document.querySelectorAll('.form-markup').forEach(form => {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = form.dataset.id;
+    const res = await fetch(`/admin/produto/${id}/markup`, { method: 'POST', body: new FormData(form) });
+    const json = await res.json();
+    if (json.ok) {
+      const btn = form.querySelector('button');
+      btn.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+      btn.style.background = '#2e7d32';
+      setTimeout(() => location.reload(), 700);
+    }
+  });
+});
+</script>
+{% endblock %}

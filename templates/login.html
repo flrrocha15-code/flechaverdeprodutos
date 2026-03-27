@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Flecha Verde</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #005243 0%, #006851 50%, #8ea97f 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .login-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .logo-area { text-align: center; margin-bottom: 1.8rem; }
+    .logo-text-f { font-size: 1.6rem; font-weight: 700; color: #006851; line-height: 1; }
+    .logo-text-v { font-size: 1.6rem; font-weight: 700; color: #8ea97f; line-height: 1; }
+    .tagline { font-size: .8rem; color: #8ea97f; margin-top: 4px; }
+    .form-control {
+      border-radius: 8px; border-color: #ddd;
+      font-size: .9rem; padding: .55rem .9rem;
+    }
+    .form-control:focus {
+      border-color: #8ea97f;
+      box-shadow: 0 0 0 3px rgba(142,169,127,.2);
+    }
+    .btn-login {
+      background: #006851; color: #fff; border: none;
+      border-radius: 8px; font-weight: 600; width: 100%;
+      padding: .65rem; font-size: .95rem;
+      transition: background .15s;
+    }
+    .btn-login:hover { background: #005243; color: #fff; }
+    .form-label { font-weight: 500; font-size: .875rem; color: #333; }
+    .alert { border: none; border-radius: 8px; font-size: .875rem; }
+    .alert-danger { background: #fdecea; color: #8b1a1a; }
+    .divider { border-color: #eee; }
+  </style>
+</head>
+<body>
+
+<div class="login-card">
+  <div class="logo-area">
+    <img src="/static/logo_icon.png" alt="Flecha Verde" height="72" style="width:auto">
+    <div class="mt-2">
+      <span class="logo-text-f">flecha</span>&nbsp;<span class="logo-text-v">verde</span>
+    </div>
+    <div class="tagline">Qualidade, rapidez e axé.</div>
+  </div>
+
+  <hr class="divider mb-3">
+
+  {% if get_flashed_messages() %}
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ cat }} py-2 mb-3">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post">
+    <div class="mb-3">
+      <label class="form-label">Usuário</label>
+      <input type="text" name="username" class="form-control" placeholder="seu usuário"
+             autocomplete="username" autofocus required>
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Senha</label>
+      <input type="password" name="password" class="form-control" placeholder="••••••••"
+             autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn-login">Entrar</button>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Fornecedores — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between">
+  <div>
+    <h1 class="mb-0 fs-3"><i class="bi bi-truck me-2"></i>Fornecedores</h1>
+    <small class="opacity-75">{{ fornecedores|length }} fornecedor(es) cadastrado(s)</small>
+  </div>
+  <a href="{{ url_for('admin') }}" class="btn btn-outline-light btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Voltar
+  </a>
+</div>
+
+<div class="row g-4">
+
+  <!-- Novo fornecedor -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-plus-circle me-1"></i>Novo Fornecedor
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('admin_novo_fornecedor') }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nome do Fornecedor</label>
+            <input type="text" name="nome" class="form-control" required
+                   placeholder="Ex: Velas São João">
+          </div>
+          <button type="submit" class="btn btn-fv w-100">
+            <i class="bi bi-plus-circle me-1"></i>Cadastrar
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de fornecedores -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-list-ul me-1"></i>Fornecedores Cadastrados
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Produtos</th>
+              <th style="width:140px"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in fornecedores %}
+            <tr>
+              <td class="text-muted small">{{ f.id }}</td>
+              <td>
+                <span class="fw-semibold">{{ f.nome }}</span>
+              </td>
+              <td>
+                {% if f.total_produtos > 0 %}
+                  <span class="badge bg-success">{{ f.total_produtos }} produto(s)</span>
+                {% else %}
+                  <span class="badge bg-secondary">0</span>
+                {% endif %}
+              </td>
+              <td>
+                <button class="btn btn-sm btn-outline-primary py-0"
+                        onclick="editarForn({{ f.id }}, '{{ f.nome|e }}')">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form method="post" action="{{ url_for('admin_excluir_fornecedor', forn_id=f.id) }}"
+                      class="d-inline"
+                      onsubmit="return confirm('Excluir fornecedor e todos os preços vinculados?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-0"
+                    {% if f.total_produtos > 0 %}title="Atenção: removerá {{ f.total_produtos }} preço(s)"{% endif %}>
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal editar fornecedor -->
+<div class="modal fade" id="modalEditForn" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <form method="post" id="formEditForn">
+        <div class="modal-header">
+          <h5 class="modal-title">Editar Fornecedor</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="text" name="nome" id="inputEditNome" class="form-control" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-fv btn-sm">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editarForn(id, nome) {
+  document.getElementById('formEditForn').action = `/admin/fornecedor/${id}/editar`;
+  document.getElementById('inputEditNome').value = nome;
+  new bootstrap.Modal(document.getElementById('modalEditForn')).show();
+}
+</script>
+{% endblock %}

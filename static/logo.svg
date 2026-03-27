@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 60" fill="none">
+  <!-- Leaf icon -->
+  <!-- Left sage portion -->
+  <path d="M18 48 C18 48 6 36 6 24 C6 12 14 4 22 4 C22 4 18 14 18 24 C18 34 20 42 22 48 Z" fill="#8ea97f"/>
+  <!-- Right dark portion -->
+  <path d="M22 4 C30 4 38 12 38 24 C38 36 28 46 22 48 C22 48 24 42 24 34 C24 24 22 14 22 4 Z" fill="#006851"/>
+  <!-- Inner vein left -->
+  <path d="M22 48 C22 48 14 38 12 28 C10 18 14 8 18 6" stroke="#006851" stroke-width="1.2" fill="none" opacity="0.4"/>
+  <!-- Stem/arrow -->
+  <path d="M21 48 L19 54 L22 51 L25 54 L23 48 Z" fill="#006851"/>
+  <!-- Brand text -->
+  <text x="46" y="28" font-family="'DM Sans', sans-serif" font-weight="500" font-size="14" fill="#006851" letter-spacing="-0.3">flecha</text>
+  <text x="46" y="46" font-family="'DM Sans', sans-serif" font-weight="500" font-size="14" fill="#8ea97f" letter-spacing="-0.3">verde</text>
+</svg>

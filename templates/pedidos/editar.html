@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% block title %}Pedido #{{ pedido.id }} — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="mb-0 fs-3">
+      <i class="bi bi-cart3 me-2"></i>
+      Pedido #{{ pedido.id }} — {{ pedido.fornecedor_nome }}
+    </h1>
+    <small>
+      {{ pedido.data_criacao }}
+      &nbsp;·&nbsp;
+      <span class="status-badge status-{{ pedido.status }}">{{ pedido.status }}</span>
+    </small>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    <a href="{{ url_for('pedido_imprimir', pedido_id=pedido.id) }}" target="_blank"
+       class="btn btn-outline-light btn-sm">
+      <i class="bi bi-printer me-1"></i>Imprimir
+    </a>
+    <a href="{{ url_for('pedidos') }}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Voltar
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+
+  <!-- Coluna principal: itens -->
+  <div class="col-lg-8">
+
+    <!-- Itens do pedido -->
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ul me-1"></i>Itens do Pedido</span>
+        <span class="badge" style="background:var(--verde)">{{ itens|length }} iten(s)</span>
+      </div>
+      {% if itens %}
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th style="width:90px">Qtd</th>
+              <th style="width:110px">Preço Unit.</th>
+              <th style="width:110px">Subtotal</th>
+              <th style="width:50px" class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in itens %}
+            <tr>
+              <td>
+                <div class="fw-semibold" style="font-size:.88rem">{{ item.produto_nome }}</div>
+                {% if item.tipo_modelo %}
+                  <small class="text-muted">{{ item.tipo_modelo }}</small>
+                {% endif %}
+                <span class="fornecedor-tag" style="font-size:.72rem">{{ item.categoria }}</span>
+              </td>
+              <td>
+                <form method="post" class="form-update-item">
+                  <input type="hidden" name="action" value="update_item">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <input type="hidden" name="preco_unitario" value="{{ item.preco_unitario }}">
+                  <div class="input-group input-group-sm" style="width:80px">
+                    <input type="number" name="quantidade" class="form-control"
+                           value="{{ item.quantidade }}" min="1"
+                           onchange="this.form.submit()">
+                  </div>
+                </form>
+              </td>
+              <td>
+                <form method="post" class="form-update-item">
+                  <input type="hidden" name="action" value="update_item">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <input type="hidden" name="quantidade" value="{{ item.quantidade }}">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text" style="font-size:.75rem">R$</span>
+                    <input type="number" name="preco_unitario" class="form-control"
+                           value="{{ "%.2f"|format(item.preco_unitario) }}" min="0" step="0.01"
+                           onchange="this.form.submit()" style="width:70px">
+                  </div>
+                </form>
+              </td>
+              <td class="fw-semibold text-verde">
+                R$ {{ "%.2f"|format(item.quantidade * item.preco_unitario) }}
+              </td>
+              <td class="no-print">
+                <form method="post">
+                  <input type="hidden" name="action" value="remove_item">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"
+                          title="Remover item">
+                    <i class="bi bi-x"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr style="background:var(--creme-light)">
+              <td colspan="3" class="text-end fw-600">Total do Pedido:</td>
+              <td colspan="2" class="total-pedido" style="font-size:1.1rem">
+                R$ {{ "%.2f"|format(total) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-4">
+        <i class="bi bi-cart-x fs-2 d-block mb-2 opacity-40"></i>
+        Nenhum item adicionado ainda.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Adicionar produtos do fornecedor (sugestões) -->
+    <div class="card no-print">
+      <div class="card-header">
+        <i class="bi bi-plus-circle me-1"></i>Adicionar Produto
+        <small class="text-muted ms-2">
+          {% if produtos_forn %}
+            {{ produtos_forn|length }} produtos de <strong>{{ pedido.fornecedor_nome }}</strong>
+          {% else %}
+            Busque qualquer produto
+          {% endif %}
+        </small>
+      </div>
+      <div class="card-body">
+
+        <!-- Busca rápida -->
+        <div class="mb-3">
+          <input type="text" id="buscaProduto" class="form-control form-control-sm"
+                 placeholder="Buscar produto pelo nome...">
+        </div>
+
+        <!-- Produtos deste fornecedor -->
+        {% if produtos_forn %}
+        <div class="section-title mb-2">
+          <i class="bi bi-star-fill me-1" style="color:var(--verde)"></i>
+          Produtos com preço de {{ pedido.fornecedor_nome }}
+        </div>
+        <div id="listaProdutosForn" style="max-height:300px;overflow-y:auto">
+          {% for prod in produtos_forn %}
+          <div class="produto-linha d-flex align-items-center gap-2 p-2 rounded mb-1"
+               style="background:var(--creme-light)"
+               data-nome="{{ prod.nome|lower }} {{ (prod.tipo_modelo or '')|lower }}">
+            <div class="flex-grow-1">
+              <div class="fw-semibold" style="font-size:.85rem">{{ prod.nome }}</div>
+              {% if prod.tipo_modelo %}
+                <small class="text-muted">{{ prod.tipo_modelo }}</small>
+              {% endif %}
+              <span class="fornecedor-tag" style="font-size:.72rem">{{ prod.categoria }}</span>
+            </div>
+            <div class="text-verde fw-600" style="white-space:nowrap;font-size:.9rem">
+              R$ {{ "%.2f"|format(prod.preco_unitario) }}
+            </div>
+            <button type="button" class="btn btn-sm btn-fv py-0 px-2"
+                    onclick="adicionarProduto({{ prod.id }}, {{ prod.preco_unitario }}, '{{ prod.nome|e }}')">
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Adicionar produto manual -->
+        <div class="section-title mt-3 mb-2">
+          <i class="bi bi-search me-1"></i>Adicionar outro produto
+        </div>
+        <form method="post" id="formAddItem">
+          <input type="hidden" name="action" value="add_item">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label small">Produto</label>
+              <select name="produto_id" class="form-select form-select-sm" id="selProdutoAdd"
+                      onchange="carregarPreco(this.value)">
+                <option value="">— Selecione —</option>
+                {% for prod in todos_produtos %}
+                <option value="{{ prod.id }}"
+                        data-preco="{{ prod.melhor_preco or 0 }}"
+                        data-nome="{{ prod.nome|e }}">
+                  {{ prod.nome }}{% if prod.tipo_modelo %} · {{ prod.tipo_modelo }}{% endif %}
+                  ({{ prod.categoria }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Preço Unit. (R$)</label>
+              <input type="number" name="preco_unitario" id="inputPrecoAdd"
+                     class="form-control form-control-sm" min="0" step="0.01" placeholder="0.00">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Qtd</label>
+              <input type="number" name="quantidade" class="form-control form-control-sm"
+                     value="1" min="1">
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-fv btn-sm w-100">
+                <i class="bi bi-plus-circle me-1"></i>Add
+              </button>
+            </div>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Coluna lateral: status e info -->
+  <div class="col-lg-4">
+
+    <!-- Status e ações -->
+    <div class="card mb-3 no-print">
+      <div class="card-header"><i class="bi bi-sliders me-1"></i>Status do Pedido</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="action" value="update_status">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Status</label>
+            <div class="d-flex flex-column gap-2">
+              {% for s, label, icon in [('rascunho','Rascunho','pencil'),('enviado','Enviado ao Fornecedor','send'),('recebido','Mercadoria Recebida','check-circle')] %}
+              <label class="d-flex align-items-center gap-2 p-2 rounded cursor-pointer"
+                     style="border:1.5px solid {% if pedido.status == s %}var(--verde){% else %}#ddd{% endif %};
+                            background:{% if pedido.status == s %}var(--creme-light){% else %}#fff{% endif %};
+                            cursor:pointer">
+                <input type="radio" name="status" value="{{ s }}"
+                       {% if pedido.status == s %}checked{% endif %}
+                       style="accent-color:var(--verde)">
+                <i class="bi bi-{{ icon }} text-verde"></i>
+                <span style="font-size:.88rem">{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Observações</label>
+            <textarea name="observacoes" class="form-control form-control-sm" rows="2"
+                      placeholder="Anotações sobre o pedido...">{{ pedido.observacoes or '' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-fv btn-sm w-100">
+            <i class="bi bi-check-circle me-1"></i>Salvar Status
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Resumo -->
+    <div class="card mb-3" style="border-left:4px solid var(--verde) !important">
+      <div class="card-body">
+        <div class="section-title mb-2">Resumo</div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted small">Fornecedor</span>
+          <span class="fw-600 small">{{ pedido.fornecedor_nome }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted small">Itens</span>
+          <span class="fw-600 small">{{ itens|length }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted small">Unidades totais</span>
+          <span class="fw-600 small">{{ itens|sum(attribute='quantidade') }}</span>
+        </div>
+        <hr class="divider-verde my-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="fw-600">Total</span>
+          <span class="total-pedido">R$ {{ "%.2f"|format(total) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dar entrada no estoque -->
+    {% if pedido.status == 'recebido' %}
+    <div class="card mb-3"
+         style="border:2px solid {% if pedido.estoque_baixado %}var(--verde){% else %}var(--terra){% endif %}!important">
+      <div class="card-body py-3 text-center">
+        {% if pedido.estoque_baixado %}
+          <div class="text-verde fw-600 mb-1">
+            <i class="bi bi-check-circle-fill me-1"></i>Estoque atualizado
+          </div>
+          <small class="text-muted">A entrada deste pedido já foi registrada no estoque.</small>
+        {% else %}
+          <div class="fw-600 mb-2" style="color:var(--terra)">
+            <i class="bi bi-exclamation-triangle me-1"></i>Estoque pendente
+          </div>
+          <small class="text-muted d-block mb-3">
+            Pedido recebido mas ainda não deu entrada no estoque.
+          </small>
+          <form method="post" action="{{ url_for('pedido_dar_entrada', pedido_id=pedido.id) }}">
+            <div class="mb-2">
+              <label class="form-label small">Data de entrada</label>
+              <input type="date" name="data_entrada" class="form-control form-control-sm"
+                     value="{{ now.strftime('%Y-%m-%d') }}">
+            </div>
+            <button type="submit" class="btn btn-fv w-100"
+                    onclick="return confirm('Confirmar entrada de {{ itens|length }} produto(s) no estoque?')">
+              <i class="bi bi-boxes me-1"></i>Dar Entrada no Estoque
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Excluir pedido -->
+    <div class="no-print">
+      <form method="post" onsubmit="return confirm('Excluir este pedido permanentemente?')">
+        <input type="hidden" name="action" value="excluir">
+        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+          <i class="bi bi-trash me-1"></i>Excluir Pedido
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Adicionar produto via botão rápido
+function adicionarProduto(id, preco, nome) {
+  const form = document.getElementById('formAddItem');
+  const sel = document.getElementById('selProdutoAdd');
+  const precoInput = document.getElementById('inputPrecoAdd');
+
+  // Seleciona no dropdown
+  for (let opt of sel.options) {
+    if (opt.value == id) { opt.selected = true; break; }
+  }
+  precoInput.value = preco.toFixed(2);
+
+  // Auto-submit
+  form.submit();
+}
+
+// Carregar preço ao selecionar produto
+function carregarPreco(prodId) {
+  if (!prodId) return;
+  const opt = document.querySelector(`#selProdutoAdd option[value="${prodId}"]`);
+  if (opt && opt.dataset.preco) {
+    document.getElementById('inputPrecoAdd').value = parseFloat(opt.dataset.preco).toFixed(2);
+  }
+}
+
+// Busca produtos do fornecedor
+const buscaInput = document.getElementById('buscaProduto');
+buscaInput?.addEventListener('input', () => {
+  const txt = buscaInput.value.toLowerCase();
+  document.querySelectorAll('.produto-linha').forEach(el => {
+    el.style.display = (!txt || el.dataset.nome.includes(txt)) ? '' : 'none';
+  });
+
+  // Também filtra o select de todos os produtos
+  const sel = document.getElementById('selProdutoAdd');
+  for (let opt of sel.options) {
+    if (!opt.value) continue;
+    opt.style.display = (!txt || opt.text.toLowerCase().includes(txt)) ? '' : 'none';
+  }
+});
+</script>
+{% endblock %}

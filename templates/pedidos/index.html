@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Pedidos — Flecha Verde{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="mb-0 fs-3"><i class="bi bi-cart3 me-2"></i>Pedidos de Compra</h1>
+    <small>{{ pedidos|length }} pedido(s) registrado(s)</small>
+  </div>
+  <a href="{{ url_for('pedido_novo') }}" class="btn btn-light btn-sm fw-500">
+    <i class="bi bi-plus-circle me-1"></i>Novo Pedido
+  </a>
+</div>
+
+{% if not pedidos %}
+<div class="text-center py-5">
+  <i class="bi bi-cart3 fs-1 text-muted d-block mb-3 opacity-50"></i>
+  <p class="text-muted">Nenhum pedido ainda.</p>
+  <a href="{{ url_for('pedido_novo') }}" class="btn btn-fv">
+    <i class="bi bi-plus-circle me-1"></i>Criar primeiro pedido
+  </a>
+</div>
+{% else %}
+
+<!-- Filtro por status -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <button class="btn btn-sm btn-outline-secondary filtro-status active" data-status="">Todos</button>
+  <button class="btn btn-sm filtro-status" data-status="rascunho"
+          style="background:#f0f0f0;color:#7a7a7a;border:1px solid #ddd">Rascunho</button>
+  <button class="btn btn-sm filtro-status" data-status="enviado"
+          style="background:#fff0e8;color:#b55426;border:1px solid #f0cdb8">Enviado</button>
+  <button class="btn btn-sm filtro-status" data-status="recebido"
+          style="background:#e8f5ec;color:#006851;border:1px solid #c5ddd0">Recebido</button>
+</div>
+
+<div class="row g-3" id="listaPedidos">
+  {% for p in pedidos %}
+  <div class="col-md-6 col-lg-4 pedido-item" data-status="{{ p.status }}">
+    <div class="card pedido-card {{ p.status }} h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h6 class="fw-600 mb-0">{{ p.fornecedor_nome }}</h6>
+            <small class="text-muted">{{ p.data_criacao }}</small>
+          </div>
+          <span class="status-badge status-{{ p.status }}">{{ p.status }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div>
+            <div class="text-muted small">{{ p.total_itens or 0 }} iten(s)</div>
+            {% if p.total_valor %}
+            <div class="total-pedido" style="font-size:1.2rem">
+              R$ {{ "%.2f"|format(p.total_valor) }}
+            </div>
+            {% else %}
+            <div class="text-muted small">Sem itens</div>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('pedido_editar', pedido_id=p.id) }}"
+               class="btn btn-sm btn-fv" title="Editar">
+              <i class="bi bi-pencil-square me-1"></i>Abrir
+            </a>
+            <a href="{{ url_for('pedido_imprimir', pedido_id=p.id) }}"
+               target="_blank" class="btn btn-sm btn-outline-secondary" title="Imprimir">
+              <i class="bi bi-printer"></i>
+            </a>
+          </div>
+        </div>
+
+        {% if p.observacoes %}
+        <div class="mt-2 pt-2 border-top">
+          <small class="text-muted"><i class="bi bi-chat-left-text me-1"></i>{{ p.observacoes }}</small>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.filtro-status').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filtro-status').forEach(b => b.classList.remove('active','btn-dark'));
+    btn.classList.add('active');
+    const status = btn.dataset.status;
+    document.querySelectorAll('.pedido-item').forEach(item => {
+      item.style.display = (!status || item.dataset.status === status) ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}
